@@ -1,0 +1,1 @@
+const BillCloudConfig = Object.freeze({"url":"https://fijcsosmbndrlqkvanag.supabase.co","key":"sb_publishable_lBNtI8FsW_NtZe4TVLmRZA_ZKEE9EsV"});

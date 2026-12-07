@@ -45,3 +45,6 @@ Premium now requires an active subscription, correct USD amount, current paid pe
 
 ## Version 1.4.1
 Production web account portal supports both subscription plans when server configuration allows, with the old verification URL retained for compatibility. PayPal return page provides account navigation without claiming that a payment succeeded. No store submission has been made.
+
+## Version 1.5.0
+Selected navy and gold Billing Studio layout: navigation sidebar, business/invoice/customer cards, live line amounts and bill summary, colored export dock, responsive layout and account shortcut. Existing document fields, calculation, export, local storage, cloud and PayPal retained. Mockup-only extras (QR payment, discount, separate customer directory and premium templates) are not represented as working features.

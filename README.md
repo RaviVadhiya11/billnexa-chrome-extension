@@ -42,3 +42,6 @@ Premium responsive account design with separate login/signup states, password vi
 
 ## Version 1.4 subscription release hardening
 Premium now requires an active subscription, correct USD amount, current paid period, a uniquely matching COMPLETED PayPal transaction and no later adverse verified webhook. Unapproved checkout can be resumed with the original plan. Existing subscribers can cancel even if new checkout is disabled. Terms and privacy describe the external payment provider and actual availability. The automated backend tests simulate PayPal responses; they do not create real subscriptions or charges. Public payment activation remains controlled by BILLNEXA_PAYMENTS_ENABLED; do not mark real payment lifecycle verified from mocked tests.
+
+## Version 1.4.1
+Production web account portal supports both subscription plans when server configuration allows, with the old verification URL retained for compatibility. PayPal return page provides account navigation without claiming that a payment succeeded. No store submission has been made.

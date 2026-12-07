@@ -1,0 +1,2 @@
+[functions.billnexa-cloud]
+verify_jwt = false

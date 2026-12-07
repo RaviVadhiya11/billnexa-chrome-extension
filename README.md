@@ -16,3 +16,11 @@ Run GitHub Actions tests. Manually test all features in desktop Chrome: calculat
 
 ## Future subscription
 Proposed $2.99/month and $19.99/year, not live. Before activation, configure an approved merchant, hosted HTTPS checkout, authentication, server-side verified entitlements and webhook handling, cancellation/refund policies, and accurate disclosures. Never include PayPal secrets in extension code. No subscription buttons are shown until the backend is ready.
+
+## Version 1.2 account and billing
+Optional email signup/signin uses the existing shared PixelFire Studio Supabase project. Manual cloud backup stores one snapshot per user, with explicit upload confirmation. Free backups up to 240,000 bytes; proposed Premium up to 1,800,000 bytes. No automatic sync or Google Drive integration. Local use remains free. Auth tokens stay in memory, sign in again when required. Test email verification, two-account isolation, upload/restore/delete, and expiry. Do not change shared auth settings without checking other apps. Account deletion is handled by support.
+
+BillNexa-specific RLS tables and edge function billnexa-cloud are deployed. Live PayPal checkout is disabled by default. Set separate Edge Function secrets BILLNEXA_PAYPAL_CLIENT_ID, BILLNEXA_PAYPAL_SECRET, BILLNEXA_PAYPAL_MONTHLY_PLAN, BILLNEXA_PAYPAL_YEARLY_PLAN, BILLNEXA_CHECKOUT_RETURN_URL (published HTTPS landing page). Create active USD $2.99 monthly and $19.99 yearly indefinite regular plans without setup fee or trial. Do not enable BILLNEXA_PAYMENTS_ENABLED=true until merchant approval and end-to-end payment, cancellation, renewal and failure tests. Status checks PayPal on demand; webhook reconciliation remains to be implemented before broad release. Never expose secrets. No payment activated from return URL alone.
+
+## Public policy hosting
+Repository Settings → Pages → Source GitHub Actions; run Publish BillNexa policies. Expected URL https://ravivadhiya11.github.io/billnexa-chrome-extension/privacy.html and terms.html. Verify accessibility before submission. Disclose optional email/authentication, user-provided billing details, logo/signature cloud backups, payment status if active, one account-service host permission, no browsing history or ads. Real screenshots and manual desktop testing remain required.

@@ -51,3 +51,5 @@ Selected navy and gold Billing Studio layout: navigation sidebar, business/invoi
 
 ## Version 1.6.0
 Existing billing editor now supports percentage discount before tax, quotations, purchase orders, receipts and delivery challans, and ten invoice color themes (three free, seven Premium). Business workspace uses separate local data storage, manual inventory movements, contacts, profiles, ledger and income/expense reporting. Paid editing checks live server entitlement; viewing/export/deletion remain available. Client-side access controls are not DRM. Separate local backup; no automatic stock deduction, accounting integration or cloud synchronization.
+
+UPI QR maker generates a standalone INR payment QR locally, with a bounded version-5-L byte-mode implementation checked against a reference matrix. It does not embed QR into invoices, validate account ownership, or confirm payments. Barcode supports EAN-13 only. Neither feature requires a third-party server.

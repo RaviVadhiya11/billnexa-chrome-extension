@@ -1,6 +1,36 @@
-const env=(n:string)=>Deno.env.get(n)||"";
-const base=env("SUPABASE_URL"),service=env("SUPABASE_SERVICE_ROLE_KEY"),anon=env("SUPABASE_ANON_KEY");
-const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+const env=(k:string)=>Deno.env.get(k)||"";
+const url=env("SUPABASE_URL"), service=env("SUPABASE_SERVICE_ROLE_KEY"), anon=env("SUPABASE_ANON_KEY");
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"};
+const respond=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});
+class Fail extends Error{constructor(public status:number,message:string){super(message);}}
+const check=(yes:unknown,status:number,message:string)=>{if(!yes)throw new Fail(status,message);};
+const headers={apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
+async function db(path:string,method="GET",body?:unknown,prefer?:string){const r=await fetch(url+"/rest/v1/"+path,{method,headers:{...headers,...(prefer?{Prefer:prefer}:{})},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Fail(503,"Storage unavailable");const text=await r.text();return text?JSON.parse(text):null;}
+// Public plan identifiers; no merchant credentials are stored in source.
+const plans=()=>({monthly:env("BILLNEXA_PAYPAL_MONTHLY_PLAN")||"P-60A03108RX6130744NMLBUIQ",yearly:env("BILLNEXA_PAYPAL_YEARLY_PLAN")||"P-7F931998594790051NMLBU6Q"});
+const returnUrl=()=>env("BILLNEXA_CHECKOUT_RETURN_URL")||"https://ravivadhiya11.github.io/billnexa-chrome-extension/";
+const configured=()=>!!env("BILLNEXA_PAYPAL_CLIENT_ID")&&!!env("BILLNEXA_PAYPAL_SECRET")&&!!env("BILLNEXA_PAYPAL_WEBHOOK_ID")&&!!plans().monthly&&!!plans().yearly&&/^https:\/\//.test(returnUrl());
+const enabled=()=>configured()&&env("BILLNEXA_PAYMENTS_ENABLED")==="true";
+const testAllowed=(email:unknown)=>{const allowed=env("BILLNEXA_TEST_EMAIL").trim().toLowerCase();return configured()&&!!allowed&&typeof email==="string"&&email.trim().toLowerCase()===allowed;};
+const pp="https://api-m.paypal.com";
+async function paypal(path:string,method="GET",body?:unknown,requestId?:string){const basic=btoa(env("BILLNEXA_PAYPAL_CLIENT_ID")+":"+env("BILLNEXA_PAYPAL_SECRET"));const token=await fetch(pp+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+basic,"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});check(token.ok,503,"Payment service unavailable");const {access_token}=await token.json();const r=await fetch(pp+path,{method,headers:{Authorization:"Bearer "+access_token,"Content-Type":"application/json",...(requestId?{"PayPal-Request-Id":requestId}:{})},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Fail(503,"Payment service unavailable");return r.status===204?null:await r.json();}
+async function record(uid:string){const rows=await db("billnexa_subscriptions?user_id=eq."+uid+"&select=*");return rows[0]||null;}
+async function details(row:any,uid:string){if(!row?.paypal_id)return null;const d=await paypal("/v1/billing/subscriptions/"+encodeURIComponent(row.paypal_id));check(d.custom_id===uid&&d.plan_id===plans()[row.plan_key as "monthly"|"yearly"],403,"Subscription verification failed");return d;}
+function premium(d:any){const last=Date.parse(d?.billing_info?.last_payment?.time||""),next=Date.parse(d?.billing_info?.next_billing_time||"");return d?.status==="ACTIVE"&&Number.isFinite(last)&&last<=Date.now()&&next>Date.now()&&Number(d?.billing_info?.last_payment?.amount?.value)>0&&Number(d?.billing_info?.outstanding_balance?.value||0)===0;}
+async function verifiedPremium(d:any){if(!premium(d))return false;const last=d.billing_info.last_payment;const paidAt=Date.parse(last.time);const minimum=d.plan_id===plans().monthly?2.99:d.plan_id===plans().yearly?19.99:Infinity;if(last.amount?.currency_code!=="USD"||Number(last.amount?.value)<minimum)return false;const start=new Date(paidAt-86400000).toISOString(),end=new Date(Math.min(Date.now(),paidAt+86400000)).toISOString();const ledger=await paypal("/v1/billing/subscriptions/"+encodeURIComponent(d.id)+"/transactions?start_time="+encodeURIComponent(start)+"&end_time="+encodeURIComponent(end));const matches=(ledger.transactions||[]).filter((t:any)=>Math.abs(Date.parse(t.time)-paidAt)<=600000&&t.amount_with_breakdown?.gross_amount?.currency_code==="USD"&&Number(t.amount_with_breakdown.gross_amount.value)===Number(last.amount.value));if(matches.length!==1||matches[0].status!=="COMPLETED")return false;const rows=await db("billnexa_webhook_events?subscription_id=eq."+encodeURIComponent(d.id)+"&event_type=in.(PAYMENT.SALE.REFUNDED,PAYMENT.SALE.REVERSED,BILLING.SUBSCRIPTION.PAYMENT.FAILED)&order=event_time.desc&limit=1&select=event_time");return !rows.length||Date.parse(rows[0].event_time)<Date.parse(d.billing_info.last_payment.time);}
+function approval(d:any){const link=d?.links?.find((l:any)=>l.rel==="approve")?.href;try{const u=new URL(link);return u.protocol==="https:"&&(u.hostname==="www.paypal.com"||u.hostname==="paypal.com")?u.href:null;}catch{return null;}}
+async function validPlan(key:"monthly"|"yearly"){const plan=await paypal("/v1/billing/plans/"+encodeURIComponent(plans()[key]));const cycles=plan.billing_cycles||[],c=cycles[0];check(plan.status==="ACTIVE"&&cycles.length===1&&c?.tenure_type==="REGULAR"&&c?.total_cycles===0&&c?.frequency?.interval_count===1&&c?.frequency?.interval_unit===(key==="monthly"?"MONTH":"YEAR")&&c?.pricing_scheme?.fixed_price?.currency_code==="USD"&&Number(c?.pricing_scheme?.fixed_price?.value)===(key==="monthly"?2.99:19.99)&&Number(plan.payment_preferences?.setup_fee?.value||0)===0,503,"Plan configuration does not match displayed price");}
+const requiredEvents=["BILLING.SUBSCRIPTION.CREATED","BILLING.SUBSCRIPTION.ACTIVATED","BILLING.SUBSCRIPTION.UPDATED","BILLING.SUBSCRIPTION.CANCELLED","BILLING.SUBSCRIPTION.EXPIRED","BILLING.SUBSCRIPTION.SUSPENDED","BILLING.SUBSCRIPTION.PAYMENT.FAILED","PAYMENT.SALE.COMPLETED","PAYMENT.SALE.REFUNDED","PAYMENT.SALE.REVERSED"];
+async function diagnostics(){
+const result={credentialsConfigured:!!env("BILLNEXA_PAYPAL_CLIENT_ID")&&!!env("BILLNEXA_PAYPAL_SECRET"),webhookIdConfigured:!!env("BILLNEXA_PAYPAL_WEBHOOK_ID"),liveApiVerified:false,monthlyPlanVerified:false,yearlyPlanVerified:false,webhookUrlVerified:false,missingEvents:requiredEvents.slice(),paymentsEnabled:enabled(),readyForControlledTest:false};
+if(!result.credentialsConfigured)return result;
+try{const token=await fetch(pp+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+btoa(env("BILLNEXA_PAYPAL_CLIENT_ID")+":"+env("BILLNEXA_PAYPAL_SECRET")),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});result.liveApiVerified=token.ok;await token.body?.cancel();}catch{}
+if(!result.liveApiVerified)return result;
+try{await validPlan("monthly");result.monthlyPlanVerified=true;}catch{}
+try{await validPlan("yearly");result.yearlyPlanVerified=true;}catch{}
+if(result.webhookIdConfigured){try{const w=await paypal("/v1/notifications/webhooks/"+encodeURIComponent(env("BILLNEXA_PAYPAL_WEBHOOK_ID")));result.webhookUrlVerified=w.url===url+"/functions/v1/billnexa-paypal-webhook";const names=new Set((w.event_types||[]).map((e:any)=>e.name));result.missingEvents=names.has("*")?[]:requiredEvents.filter(e=>!names.has(e));}catch{}}
+result.readyForControlledTest=result.liveApiVerified&&result.monthlyPlanVerified&&result.yearlyPlanVerified&&result.webhookUrlVerified&&result.missingEvents.length===0;return result;
+}
 function bytes(s:string){return Uint8Array.from(atob(s.replaceAll("-","+").replaceAll("_","/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));}
 function json(s:string){return JSON.parse(new TextDecoder().decode(bytes(s)));}
 async function authorized(req:Request){
@@ -13,44 +43,17 @@ async function authorized(req:Request){
  const key=await crypto.subtle.importKey("jwk",k,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
  return await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,bytes(s),new TextEncoder().encode(h+"."+p));
 }
-async function api(path:string,method:string,key:string,token:string,body?:unknown){const r=await fetch(base+path,{method,headers:{apikey:key,Authorization:"Bearer "+token,"Content-Type":"application/json",Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});const t=await r.text();let j:any=null;try{j=JSON.parse(t);}catch{}return {status:r.status,ok:r.ok,data:j};}
-const cloud=(token:string,body:unknown)=>api("/functions/v1/billnexa-cloud","POST",anon,token,body);
+
 Deno.serve(async(req)=>{
- if(req.method!=="POST")return reply(405,{error:"POST required"});
- if(Date.now()>=Date.parse("2026-12-07T10:00:00Z"))return reply(410,{error:"QA window closed"});
- try{if(!await authorized(req))return reply(401,{error:"Unauthorized"});}catch{return reply(401,{error:"Unauthorized"});}
- const results:Record<string,boolean>={},users:string[]=[],tokens:string[]=[];let failed="",clean=true;
- const test=(name:string,ok:unknown)=>{results[name]=!!ok;if(!ok)throw Error(name);};
- try{
-  test("configured",!!base&&!!service&&!!anon);
-  const sessions:any[]=[];
-  for(let i=0;i<2;i++){
-   const email="billnexa-qa-"+crypto.randomUUID()+"@example.com",password="Qa!"+crypto.randomUUID()+"z9";
-   const created=await api("/auth/v1/admin/users","POST",service,service,{email,password,email_confirm:true});
-   const id=created.data?.id||created.data?.user?.id;if(id)users.push(id);
-   test("create_test_user_"+i,created.ok&&!!id);
-   const login=await api("/auth/v1/token?grant_type=password","POST",anon,anon,{email,password});
-   if(login.data?.access_token)tokens.push(login.data.access_token);
-   test("real_password_login_"+i,login.ok&&!!login.data?.access_token&&login.data?.user?.id===id&&!!login.data?.user?.email_confirmed_at);
-   sessions.push({id,token:login.data.access_token});
-  }
-  const [a,b]=sessions;
-  const unauthorized=await cloud(anon,{action:"status"});test("reject_unauthenticated",unauthorized.status===401||unauthorized.status===403);
-  const state=await cloud(a.token,{action:"status"});test("live_membership_status",state.ok&&state.data?.premium===false&&state.data?.paymentsEnabled===false);
-  const payload={history:[{id:"QA-001",items:[{name:"Synthetic test",qty:1,rate:100,tax:0}]}],catalog:[],draft:null};
-  const save=await cloud(a.token,{action:"backup",payload});test("real_cloud_save",save.ok&&save.data?.saved===true);
-  const path="/rest/v1/billnexa_cloud_backups?select=payload,updated_at&user_id=eq."+encodeURIComponent(a.id);
-  const read=await api(path,"GET",anon,a.token);test("real_cloud_read",read.ok&&read.data?.length===1&&read.data[0].payload?.history?.[0]?.id==="QA-001");
-  const other=await api(path,"GET",anon,b.token);test("cross_account_read_blocked",other.ok&&other.data?.length===0);
-  const otherDelete=await api(path,"DELETE",anon,b.token);const check=await api(path,"GET",anon,a.token);test("cross_account_delete_blocked",otherDelete.ok&&check.ok&&check.data?.length===1);
-  const direct=await api("/rest/v1/billnexa_cloud_backups","POST",anon,b.token,{user_id:b.id,payload});test("direct_client_write_blocked",direct.status===401||direct.status===403);
-  const oversized=await cloud(a.token,{action:"backup",payload:{history:[],catalog:[],draft:"x".repeat(240001)}});test("free_backup_limit",oversized.status===413);
-  const removed=await api(path,"DELETE",anon,a.token);const empty=await api(path,"GET",anon,a.token);test("real_cloud_delete",removed.ok&&empty.ok&&empty.data?.length===0);
- }catch(e){failed=e instanceof Error?e.message:"unknown";}
- finally{
-  for(const t of tokens){try{const r=await api("/auth/v1/logout?scope=global","POST",anon,t);if(!r.ok)clean=false;}catch{clean=false;}}
-  for(const id of users){try{const r=await api("/auth/v1/admin/users/"+encodeURIComponent(id),"DELETE",service,service);if(!r.ok)clean=false;}catch{clean=false;}}
-  results.synthetic_account_cleanup=clean;
- }
- return reply(failed||!clean?500:200,{passed:!failed&&clean,results,failed:failed||null,realPaymentCreated:false,emailDeliveryTested:false});
+if(req.method!=="POST")return respond({error:"POST required"},405);
+if(Date.now()>=Date.parse("2026-12-07T18:00:00Z"))return respond({error:"QA window closed"},410);
+try{if(!await authorized(req))return respond({error:"Unauthorized"},401);}catch{return respond({error:"Unauthorized"},401);}
+try{
+const configuration=await diagnostics();
+const rows=await db("billnexa_subscriptions?select=user_id,paypal_id,plan_key&limit=100");
+const states:Record<string,number>={};let verifiedPaid=0,unverified=0;
+for(const row of rows){if(!row.paypal_id)continue;try{const d=await details(row,row.user_id);const k=String(d.status||"UNKNOWN");states[k]=(states[k]||0)+1;if(await verifiedPremium(d))verifiedPaid++;}catch{unverified++;}}
+const passed=configuration.readyForControlledTest&&configuration.paymentsEnabled&&unverified===0;
+return respond({passed,configuration,subscriptionStates:states,verifiedPaid,unverified,realPaymentCreated:false},passed?200:503);
+}catch{return respond({passed:false,realPaymentCreated:false,error:"Read-only verification unavailable"},503);}
 });

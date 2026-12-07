@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Run isolated live backend tests without payment
+      - name: Read-only production payment configuration verification
         shell: bash
         run: |
           set -euo pipefail
@@ -26,3 +26,5 @@ jobs:
           jq . result.json
           test "$status" = 200
           jq -e '.passed == true and .realPaymentCreated == false' result.json
+
+# Read-only production review; no charge or checkout creation.

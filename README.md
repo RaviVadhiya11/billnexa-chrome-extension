@@ -24,3 +24,6 @@ BillNexa-specific RLS tables and edge function billnexa-cloud are deployed. Live
 
 ## Public policy hosting
 Repository Settings → Pages → Source GitHub Actions; run Publish BillNexa policies. Expected URL https://ravivadhiya11.github.io/billnexa-chrome-extension/privacy.html and terms.html. Verify accessibility before submission. Disclose optional email/authentication, user-provided billing details, logo/signature cloud backups, payment status if active, one account-service host permission, no browsing history or ads. Real screenshots and manual desktop testing remain required.
+
+### BillNexa live plan configuration
+The merchant-created monthly and yearly public PayPal plan IDs and GitHub Pages return URL are configured as server defaults. Optional environment overrides remain supported. Only the private live credentials BILLNEXA_PAYPAL_CLIENT_ID and BILLNEXA_PAYPAL_SECRET must be supplied for these defaults; leave BILLNEXA_PAYMENTS_ENABLED unset or false until payment verification and release testing are complete. Verify the live plans against PayPal and implement webhook reconciliation before activation.

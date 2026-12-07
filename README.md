@@ -30,3 +30,6 @@ The merchant-created monthly and yearly public PayPal plan IDs and GitHub Pages 
 
 ### PayPal webhook setup
 Register https://fijcsosmbndrlqkvanag.supabase.co/functions/v1/billnexa-paypal-webhook in the same Live REST app as the credentials. Select subscription created, activated, updated, expired, cancelled, suspended, payment failed, sale completed, refunded, reversed. Save the resulting webhook ID as BILLNEXA_PAYPAL_WEBHOOK_ID. The endpoint validates signatures with PayPal and logs only verified events associated with a known BillNexa subscription, with idempotent event IDs. Premium uses live PayPal checks plus a conservative block for later adverse payment events; webhook delivery and reconciliation must still be tested. Keep BILLNEXA_PAYMENTS_ENABLED false or unset until tests pass. The webhook does not itself grant Premium or create charges.
+
+### Read-only payment diagnostics
+In Supabase Edge Functions → billnexa-cloud → Test, use POST, legacy service_role authorization (select in dashboard, do not copy the token into chat), JSON body {"action":"diagnostics"}. The endpoint returns only verification booleans and missing webhook event names. It never exposes secrets or creates subscriptions. Keep payments disabled until the controlled tests and webhook delivery checks pass.

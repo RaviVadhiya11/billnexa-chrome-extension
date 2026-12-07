@@ -31,3 +31,9 @@ jobs:
           name: BillNexa-Browser-QA
           path: qa-output/
           if-no-files-found: ignore
+      - name: Upload Chrome Web Store screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: BillNexa-Store-Screenshots-1280x800
+          path: store-screenshots/
+          if-no-files-found: error

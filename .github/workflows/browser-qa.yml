@@ -1,0 +1,33 @@
+name: BillNexa Desktop Browser QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'extension/**'
+      - 'tests/browser-qa.cjs'
+      - '.github/workflows/browser-qa.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned Playwright
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Real Chromium extension UI tests
+        run: node tests/browser-qa.cjs
+      - name: Upload QA samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BillNexa-Browser-QA
+          path: qa-output/
+          if-no-files-found: ignore

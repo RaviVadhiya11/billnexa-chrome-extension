@@ -13,6 +13,7 @@ const path=require('node:path');
  await p.goto('chrome-extension://'+id+'/popup.html');
  const [studio]=await Promise.all([context.waitForEvent('page'),p.locator('#open').click()]);p=studio;await p.waitForLoadState();p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());p.setDefaultTimeout(10000);
  console.log('PASS actual extension installation and popup launch');
+ const until=async(fn,label)=>{const end=Date.now()+10000;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,100));}throw new Error('Timed out: '+label);};
  const fill=(s,v)=>p.locator(s).fill(v);const click=s=>p.locator(s).click();const read=s=>p.locator(s).innerText();
  await fill('[name=business]','Demo Retail');await fill('[name=customer]','QA Customer');await fill('[name=number]','BN-TEST-001');await fill('[data-key=name]','Sample item');await fill('[data-key=qty]','2');await fill('[data-key=rate]','100');await fill('[data-key=tax]','18');await p.locator('[name=taxMode]').selectOption('split');assert.match(await read('.grand'),/236\.00/);assert.match(await read('.totals'),/18\.00/);console.log('PASS live tax calculation');
  await click('#drawSignature');let b=await p.locator('#signPad').boundingBox();await p.mouse.move(b.x+30,b.y+30);await p.mouse.down();await p.mouse.move(b.x+150,b.y+80,{steps:6});await p.mouse.up();await click('#signUse');assert.equal(await p.locator('#paper .sig').count(),1);console.log('PASS signature pad');
@@ -28,7 +29,7 @@ const path=require('node:path');
  console.log('PASS actual '+key+' download');
  }
  await click('#themeToggle');await p.reload();assert.equal(await read('#count'),'1');assert.ok(await p.locator('body').evaluate(x=>x.classList.contains('dark')));await fill('#search','no-such');assert.match(await read('#history'),/No matching/);await fill('#search','TEST');assert.match(await read('#history'),/BN-TEST-001/);console.log('PASS persistence, dark mode, search');
- await click('#wipe');assert.equal(await read('#count'),'0');await p.locator('#restoreFile').setInputFiles(backup);await p.waitForFunction(()=>document.querySelector('#count').textContent==='1');console.log('PASS local clear and restore');
+ await click('#wipe');assert.equal(await read('#count'),'0');await p.locator('#restoreFile').setInputFiles(backup);await until(async()=>await read('#count')==='1','restored bill count');console.log('PASS local clear and restore');
  let snapshot=null;
  await p.route('https://*.supabase.co/**',async route=>{const r=route.request(),u=r.url(),body=r.method()==='POST'?r.postDataJSON():null;let data={};
  if(u.includes('/auth/v1/signup'))data={user:{id:'test-user'}};
@@ -37,10 +38,10 @@ const path=require('node:path');
  else if(u.includes('/rest/v1/billnexa_cloud_backups')){if(r.method()==='GET')data=snapshot?[{payload:snapshot,updated_at:'2026-12-07'}]:[];else if(r.method()==='DELETE')snapshot=null;}
  await route.fulfill({status:200,json:data,headers:{'access-control-allow-origin':'*'}});
  });
- await click('#account');assert.ok(await p.locator('#authForm').isVisible());await fill('#accountEmail','qa@example.invalid');await fill('#accountPassword','FakeTestPassword99!');await click('#signUp');await p.waitForFunction(()=>document.querySelector('#accountStatus').textContent.includes('Check your email'));
- await fill('#accountPassword','FakeTestPassword99!');await click('#authForm button[type=submit]');await p.waitForFunction(()=>document.querySelector('#accountStatus').textContent==='Signed in.');assert.ok(await p.locator('#buyMonthly').isDisabled());assert.ok(await p.locator('#buyYearly').isDisabled());console.log('PASS signup/login and disabled premium UI (mock network)');
- const waitStatus=s=>p.waitForFunction(v=>document.querySelector('#accountStatus').textContent===v,s);
- await click('#cloudSave');await waitStatus('Cloud backup saved.');assert.ok(snapshot);await click('#cloudRestore');await waitStatus('Cloud backup restored.');await click('#cloudDelete');await waitStatus('Cloud backup deleted.');assert.equal(snapshot,null);await click('#signOut');await p.waitForFunction(()=>!document.querySelector('#authForm').hidden);console.log('PASS cloud backup/restore/delete and logout UI (mock network)');
+ await click('#account');assert.ok(await p.locator('#authForm').isVisible());await fill('#accountEmail','qa@example.invalid');await fill('#accountPassword','FakeTestPassword99!');await click('#signUp');await until(async()=> (await read('#accountStatus')).includes('Check your email'),'signup response');
+ await fill('#accountPassword','FakeTestPassword99!');await click('#authForm button[type=submit]');await until(async()=>await read('#accountStatus')==='Signed in.','login response');assert.ok(await p.locator('#buyMonthly').isDisabled());assert.ok(await p.locator('#buyYearly').isDisabled());console.log('PASS signup/login and disabled premium UI (mock network)');
+ const waitStatus=s=>until(async()=>await read('#accountStatus')===s,s);
+ await click('#cloudSave');await waitStatus('Cloud backup saved.');assert.ok(snapshot);await click('#cloudRestore');await waitStatus('Cloud backup restored.');await click('#cloudDelete');await waitStatus('Cloud backup deleted.');assert.equal(snapshot,null);await click('#signOut');await p.locator('#authForm').waitFor({state:'visible'});console.log('PASS cloud backup/restore/delete and logout UI (mock network)');
  await click('#accountClose');await p.screenshot({path:'qa-output/studio.png',fullPage:true});assert.deepEqual(errors,[]);console.log('PASS zero uncaught page errors');
  }finally{await context.close();await fs.rm(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

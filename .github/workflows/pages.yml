@@ -1,22 +1,53 @@
 name: Publish BillNexa policies
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
+concurrency:
+  group: billnexa-pages
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ env.ARTIFACT_NAME }}
           path: docs
+      - name: Verify artifact is visible in GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..15}; do
+            count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate --jq ".artifacts[] | select(.name == \"$ARTIFACT_NAME\" and .expired == false) | .id" | wc -l)" || count=0
+            if [ "$count" -eq 1 ]; then
+              echo "Verified unique artifact: $ARTIFACT_NAME"
+              exit 0
+            fi
+            echo "Artifact not yet uniquely visible (attempt $attempt)"
+            sleep 4
+          done
+          echo "::error::Pages artifact is not uniquely visible. Start a fresh workflow run."
+          exit 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.ARTIFACT_NAME }}

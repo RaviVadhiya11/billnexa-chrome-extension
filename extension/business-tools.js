@@ -34,6 +34,4 @@ $('closeBusinessTools').addEventListener('click',()=>dialog.close());
 $('bizExport').addEventListener('click',()=>downloadBlob(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),'billnexa-business-'+date()+'.json'));
 $('bizImport').addEventListener('click',()=>$('bizFile').click());$('bizFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>5000000)throw Error('Backup exceeds 5 MB');const next=normalize(JSON.parse(await file.text()));if(confirm('Replace local business records with this backup?')&&save(next)){editId=null;render();say('Business backup restored.');}}catch(e){say(e.message);}});
 $('bizClear').addEventListener('click',()=>{if(confirm('Permanently delete all local business workspace records? Invoice history is separate.')&&save(freshBiz())){editId=null;render();say('Business workspace cleared.');}});
-let previousTheme=fields.theme.value;
-fields.theme.addEventListener('change',async()=>{const selected=fields.theme.value;if(!fields.theme.selectedOptions[0]?.dataset.premium){previousTheme=selected;return;}fields.theme.value=previousTheme;changed();if(await window.billnexaCheckPremium()){fields.theme.value=selected;previousTheme=selected;changed();}else status('Premium color theme requires an active subscription.');});
 })();

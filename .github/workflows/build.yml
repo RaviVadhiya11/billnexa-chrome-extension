@@ -17,6 +17,7 @@ jobs:
         run: |
           node tests/core.test.cjs
           node tests/business.test.cjs
+          node tests/templates.test.cjs
           node tests/export.test.cjs
           node --experimental-strip-types tests/payment-backend.test.cjs
           for f in docs/*.js; do node --check "$f"; done

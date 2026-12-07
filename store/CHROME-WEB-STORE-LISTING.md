@@ -1,4 +1,4 @@
-# Chrome Web Store listing draft — BillNexa 1.6.0 (full subscription release)
+# Chrome Web Store listing draft — BillNexa 1.7.0 (full subscription release)
 
 **DRAFT ONLY — not approved for submission until the live payment release checks below pass.**
 
@@ -19,7 +19,7 @@ Create professional bills and invoices directly in your browser with BillNexa by
 - Use optional email-verified sign-in and manual cloud backup.
 - Switch between light and dark themes.
 
-Local billing and document exports do not require an account. Cloud backup is optional and subject to storage limits. Once the paid release is verified and activated, Premium provides business workspace tools, additional invoice color themes and expanded manual cloud backup capacity (up to 1.8 MB rather than 240 KB). Monthly: $2.99 USD; yearly: $19.99 USD. Both renew automatically until cancelled, with checkout through PayPal for eligible international buyers. Prices and any applicable taxes are shown before approval. Local billing and document export remain free. Cancellation currently ends Premium access immediately; review the cancellation and refund terms before purchase.
+Local billing and document exports do not require an account. Cloud backup is optional and subject to storage limits. Once the paid release is verified and activated, Premium provides business workspace tools, 15 additional invoice layouts and expanded manual cloud backup capacity (up to 1.8 MB rather than 240 KB). Monthly: $2.99 USD; yearly: $19.99 USD. Both renew automatically until cancelled, with checkout through PayPal for eligible international buyers. Prices and any applicable taxes are shown before approval. Local billing and document export remain free. Cancellation currently ends Premium access immediately; review the cancellation and refund terms before purchase.
 
 ## Single purpose
 Create, manage, export and optionally back up billing documents and invoices in a browser-based workspace.

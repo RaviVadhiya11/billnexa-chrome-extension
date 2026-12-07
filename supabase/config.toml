@@ -1,2 +1,5 @@
 [functions.billnexa-cloud]
 verify_jwt = false
+
+[functions.billnexa-paypal-webhook]
+verify_jwt = false

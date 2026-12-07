@@ -17,6 +17,8 @@ jobs:
         run: |
           node tests/core.test.cjs
           node tests/export.test.cjs
+          node --experimental-strip-types tests/payment-backend.test.cjs
+          for f in docs/*.js; do node --check "$f"; done
           for f in extension/*.js; do node --check "$f"; done
           python3 -m json.tool extension/manifest.json >/dev/null
           python3 -c 'import json,pathlib; p=pathlib.Path("extension"); m=json.loads((p/"manifest.json").read_text()); assert m["manifest_version"]==3; assert all((p/f).is_file() for f in [m["action"]["default_popup"],*m["icons"].values()])'

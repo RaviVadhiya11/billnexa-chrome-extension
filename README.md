@@ -39,3 +39,6 @@ Keep BILLNEXA_PAYMENTS_ENABLED=false. Set BILLNEXA_TEST_EMAIL only to a specific
 
 ## Version 1.3
 Premium responsive account design with separate login/signup states, password visibility and confirmation, basic password guidance, resend verification, account overview and membership cards. Existing authentication and payment controls are retained. Passwords and sessions are not persisted by the UI. Test-mode checkout remains monthly only.
+
+## Version 1.4 subscription release hardening
+Premium now requires an active subscription, correct USD amount, current paid period, a uniquely matching COMPLETED PayPal transaction and no later adverse verified webhook. Unapproved checkout can be resumed with the original plan. Existing subscribers can cancel even if new checkout is disabled. Terms and privacy describe the external payment provider and actual availability. The automated backend tests simulate PayPal responses; they do not create real subscriptions or charges. Public payment activation remains controlled by BILLNEXA_PAYMENTS_ENABLED; do not mark real payment lifecycle verified from mocked tests.

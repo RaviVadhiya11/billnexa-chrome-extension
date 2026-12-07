@@ -48,3 +48,6 @@ Production web account portal supports both subscription plans when server confi
 
 ## Version 1.5.0
 Selected navy and gold Billing Studio layout: navigation sidebar, business/invoice/customer cards, live line amounts and bill summary, colored export dock, responsive layout and account shortcut. Existing document fields, calculation, export, local storage, cloud and PayPal retained. Mockup-only extras (QR payment, discount, separate customer directory and premium templates) are not represented as working features.
+
+## Version 1.6.0
+Existing billing editor now supports percentage discount before tax, quotations, purchase orders, receipts and delivery challans, and ten invoice color themes (three free, seven Premium). Business workspace uses separate local data storage, manual inventory movements, contacts, profiles, ledger and income/expense reporting. Paid editing checks live server entitlement; viewing/export/deletion remain available. Client-side access controls are not DRM. Separate local backup; no automatic stock deduction, accounting integration or cloud synchronization.

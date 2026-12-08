@@ -1,4 +1,4 @@
-# Chrome Web Store listing draft — BillNexa 1.7.0 (full subscription release)
+# Chrome Web Store listing draft — BillNexa 1.8.0 (full subscription release)
 
 **DRAFT ONLY — not approved for submission until the live payment release checks below pass.**
 
@@ -11,7 +11,7 @@ Productivity (choose the closest available category, such as Tools under Product
 ## Description
 Create professional bills and invoices directly in your browser with BillNexa by PixelFire Studio.
 
-- Create itemized bills with quantities, prices, tax and totals.
+- Create itemized bills with quantities, prices, tax and totals in 36 selectable currencies (no exchange-rate conversion).
 - Add business information, customer details, a business logo and a signature.
 - Download PDF and JPG copies or print your bills.
 - Save and search your bill history, view sales summaries and export CSV reports.

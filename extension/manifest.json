@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BillNexa - Bill & Invoice Maker",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Create, save and print professional bills and invoices locally in your browser.",
   "action": {
     "default_title": "Open BillNexa",

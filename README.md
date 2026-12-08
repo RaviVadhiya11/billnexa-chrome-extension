@@ -56,3 +56,6 @@ UPI QR maker generates a standalone INR payment QR locally, with a bounded versi
 
 ## Version 1.7.0
 20 named invoice templates (5 free and 15 Premium) use seven header arrangements, three table treatments, three totals positions and four finishing styles. Template selection is preserved with each document. Existing color-theme records migrate to a matching layout. PDF/JPG/Print use the same canvas renderer; the editable HTML preview mirrors layout settings. Premium selection and export check verified server membership. All templates support all document types; template names do not change document type or legal compliance.
+
+## Version 1.8.0
+Selected navy/teal BillNexa artwork replaces all four extension icon sizes. 36 selectable invoice currencies, with ISO codes displayed on documents, currency-specific minor units in billing, CSV, PDF/JPG/print and Khata/report amounts. Product price suggestions are currency-specific. Changing currency does not convert entered prices. PayPal subscriptions remain USD; standalone UPI QR is INR only.
